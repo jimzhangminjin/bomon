@@ -29,9 +29,9 @@ services:
       # SMTP 配置：请替换为你的真实账号
       SMTP_HOST: smtp.qq.com
       SMTP_PORT: 465
-      SMTP_USER: @qq.com
+      SMTP_USER: 
       SMTP_PASS: 
-      SMTP_FROM: @qq.com
+      SMTP_FROM: 
       SMTP_SSL: "true"   # true 走 SSL，false 走 STARTTLS
     depends_on:
       mysql:
