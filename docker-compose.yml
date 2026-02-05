@@ -1,0 +1,63 @@
+# 商机监控助手 - 前端 Node(TS) + 后端 Python(FastAPI) + MySQL，Docker 运行
+
+services:
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: bomon-frontend
+    restart: unless-stopped
+    ports:
+      - "8080:80"
+    depends_on:
+      backend:
+        condition: service_started
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: bomon-backend
+    restart: unless-stopped
+    environment:
+      MYSQL_HOST: mysql
+      MYSQL_PORT: 3306
+      MYSQL_USER: bomon
+      MYSQL_PASSWORD: bomon_pass
+      MYSQL_DATABASE: bomon
+      LOG_LEVEL: DEBUG
+      # SMTP 配置：请替换为你的真实账号
+      SMTP_HOST: smtp.qq.com
+      SMTP_PORT: 465
+      SMTP_USER: xxxx@qq.com
+      SMTP_PASS: yyyyyyyyy
+      SMTP_FROM: xxx@qq.com
+      SMTP_SSL: "true"   # true 走 SSL，false 走 STARTTLS
+    depends_on:
+      mysql:
+        condition: service_healthy
+    expose:
+      - "8000"
+
+  mysql:
+    image: mysql:8.0
+    container_name: bomon-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: bomon_root
+      MYSQL_DATABASE: bomon
+      MYSQL_USER: bomon
+      MYSQL_PASSWORD: bomon_pass
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+    command: --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  mysql_data:

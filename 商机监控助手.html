@@ -1,0 +1,953 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>商机监控助手 - 绿色转型商机智能监控平台</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+        body { font-family: 'Inter', sans-serif; background-color: #f1f5f9; }
+        .glass-effect { background: rgba(255, 255, 255, 0.95); backdrop-filter: blur(10px); }
+        .scrollbar-hide::-webkit-scrollbar { display: none; }
+        .scrollbar-hide { -ms-overflow-style: none; scrollbar-width: none; }
+        .slide-enter { animation: slideIn 0.3s ease-out; }
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .pulse-dot {
+            animation: pulse-ring 2s cubic-bezier(0.215, 0.61, 0.355, 1) infinite;
+        }
+        @keyframes pulse-ring {
+            0% { transform: scale(0.33); }
+            80%, 100% { opacity: 0; }
+        }
+        .gradient-text {
+            background: linear-gradient(135deg, #059669 0%, #0d9488 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+    </style>
+</head>
+<body class="text-slate-800">
+
+    <!-- 侧边栏 -->
+    <aside class="fixed left-0 top-0 h-full w-64 bg-slate-900 text-white shadow-2xl z-50 transform transition-transform duration-300" id="sidebar">
+        <div class="p-6 border-b border-slate-800 flex items-center gap-3">
+            <div class="w-10 h-10 bg-gradient-to-br from-emerald-500 to-teal-600 rounded-lg flex items-center justify-center">
+                <i class="fas fa-leaf text-white text-lg"></i>
+            </div>
+            <div>
+                <h1 class="text-lg font-bold tracking-tight">商机监控助手</h1>
+                <p class="text-xs text-slate-400">绿色转型智能监控</p>
+            </div>
+        </div>
+        
+        <nav class="p-4 space-y-2">
+            <button onclick="switchTab('dashboard')" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-lg bg-emerald-600 text-white transition-all hover:bg-emerald-700">
+                <i class="fas fa-chart-line w-5"></i>
+                <span>仪表盘</span>
+            </button>
+            <button onclick="switchTab('targets')" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-lg text-slate-400 hover:bg-slate-800 hover:text-white transition-all">
+                <i class="fas fa-bullseye w-5"></i>
+                <span>目标企业配置</span>
+            </button>
+            <button onclick="switchTab('keywords')" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-lg text-slate-400 hover:bg-slate-800 hover:text-white transition-all">
+                <i class="fas fa-tags w-5"></i>
+                <span>监控关键词</span>
+            </button>
+            <button onclick="switchTab('reports')" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-lg text-slate-400 hover:bg-slate-800 hover:text-white transition-all">
+                <i class="fas fa-newspaper w-5"></i>
+                <span>每日商机报表</span>
+                <span class="ml-auto bg-red-500 text-xs px-2 py-0.5 rounded-full" id="newCount">12</span>
+            </button>
+            <button onclick="switchTab('history')" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-lg text-slate-400 hover:bg-slate-800 hover:text-white transition-all">
+                <i class="fas fa-history w-5"></i>
+                <span>历史报表</span>
+            </button>
+            <button onclick="switchTab('settings')" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-lg text-slate-400 hover:bg-slate-800 hover:text-white transition-all">
+                <i class="fas fa-cog w-5"></i>
+                <span>系统设置</span>
+            </button>
+        </nav>
+
+        <div class="absolute bottom-0 left-0 right-0 p-4 border-t border-slate-800">
+            <div class="flex items-center gap-3 text-sm text-slate-400">
+                <div class="w-2 h-2 bg-emerald-500 rounded-full pulse-dot"></div>
+                <span>监控运行中 • 500家企业</span>
+            </div>
+        </div>
+    </aside>
+
+    <!-- 主内容区 -->
+    <main class="ml-64 min-h-screen p-8 transition-all duration-300" id="mainContent">
+        
+        <!-- 顶部栏 -->
+        <header class="flex justify-between items-center mb-8 glass-effect p-4 rounded-2xl shadow-sm sticky top-4 z-40">
+            <div class="flex items-center gap-4">
+                <button onclick="toggleSidebar()" class="lg:hidden text-slate-600 hover:text-slate-900">
+                    <i class="fas fa-bars text-xl"></i>
+                </button>
+                <h2 class="text-2xl font-bold text-slate-800" id="pageTitle">仪表盘</h2>
+            </div>
+            <div class="flex items-center gap-4">
+                <button onclick="generateReport()" class="px-4 py-2 bg-emerald-600 text-white rounded-lg hover:bg-emerald-700 transition flex items-center gap-2 shadow-lg shadow-emerald-200">
+                    <i class="fas fa-sync-alt"></i>
+                    <span>立即刷新监控</span>
+                </button>
+                <div class="w-10 h-10 bg-gradient-to-br from-slate-700 to-slate-900 rounded-full flex items-center justify-center text-white cursor-pointer relative">
+                    <i class="fas fa-user"></i>
+                    <span class="absolute -top-1 -right-1 w-3 h-3 bg-red-500 rounded-full border-2 border-white"></span>
+                </div>
+            </div>
+        </header>
+
+        <!-- 仪表盘 -->
+        <div id="dashboard" class="tab-content space-y-6">
+            <!-- 统计卡片 -->
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-6">
+                <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 hover:shadow-lg transition-shadow">
+                    <div class="flex justify-between items-start">
+                        <div>
+                            <p class="text-sm text-slate-500 mb-1">今日新增商机</p>
+                            <h3 class="text-3xl font-bold text-emerald-600">12</h3>
+                            <p class="text-xs text-emerald-600 mt-2 flex items-center gap-1">
+                                <i class="fas fa-arrow-up"></i> 较昨日 +25%
+                            </p>
+                        </div>
+                        <div class="w-12 h-12 bg-emerald-50 rounded-xl flex items-center justify-center text-emerald-600">
+                            <i class="fas fa-bolt text-xl"></i>
+                        </div>
+                    </div>
+                </div>
+                <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 hover:shadow-lg transition-shadow">
+                    <div class="flex justify-between items-start">
+                        <div>
+                            <p class="text-sm text-slate-500 mb-1">监控企业数</p>
+                            <h3 class="text-3xl font-bold text-slate-800">498</h3>
+                            <p class="text-xs text-slate-400 mt-2">覆盖12个高耗能行业</p>
+                        </div>
+                        <div class="w-12 h-12 bg-blue-50 rounded-xl flex items-center justify-center text-blue-600">
+                            <i class="fas fa-building text-xl"></i>
+                        </div>
+                    </div>
+                </div>
+                <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 hover:shadow-lg transition-shadow">
+                    <div class="flex justify-between items-start">
+                        <div>
+                            <p class="text-sm text-slate-500 mb-1">本月累计商机</p>
+                            <h3 class="text-3xl font-bold text-slate-800">286</h3>
+                            <p class="text-xs text-emerald-600 mt-2 flex items-center gap-1">
+                                <i class="fas fa-arrow-up"></i> 超额完成目标
+                            </p>
+                        </div>
+                        <div class="w-12 h-12 bg-amber-50 rounded-xl flex items-center justify-center text-amber-600">
+                            <i class="fas fa-chart-bar text-xl"></i>
+                        </div>
+                    </div>
+                </div>
+                <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 hover:shadow-lg transition-shadow">
+                    <div class="flex justify-between items-start">
+                        <div>
+                            <p class="text-sm text-slate-500 mb-1">重点跟进项目</p>
+                            <h3 class="text-3xl font-bold text-red-600">8</h3>
+                            <p class="text-xs text-slate-400 mt-2">需立即跟进</p>
+                        </div>
+                        <div class="w-12 h-12 bg-red-50 rounded-xl flex items-center justify-center text-red-600">
+                            <i class="fas fa-exclamation-triangle text-xl"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 图表区域 -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200">
+                    <h3 class="text-lg font-bold mb-4">商机类型分布</h3>
+                    <canvas id="typeChart" height="200"></canvas>
+                </div>
+                <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200">
+                    <h3 class="text-lg font-bold mb-4">近7天商机趋势</h3>
+                    <canvas id="trendChart" height="200"></canvas>
+                </div>
+            </div>
+
+            <!-- 最新商机预览 -->
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+                <div class="p-6 border-b border-slate-100 flex justify-between items-center">
+                    <h3 class="text-lg font-bold">最新商机动态</h3>
+                    <button onclick="switchTab('reports')" class="text-emerald-600 hover:text-emerald-700 text-sm font-medium">
+                        查看全部 <i class="fas fa-arrow-right ml-1"></i>
+                    </button>
+                </div>
+                <div class="divide-y divide-slate-100" id="latestLeads">
+                    <!-- 动态生成 -->
+                </div>
+            </div>
+        </div>
+
+        <!-- 目标企业配置 -->
+        <div id="targets" class="tab-content hidden space-y-6">
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6">
+                <div class="flex justify-between items-center mb-6">
+                    <div>
+                        <h3 class="text-lg font-bold">目标企业名单</h3>
+                        <p class="text-sm text-slate-500 mt-1">配置需要监控的高耗能企业，支持批量导入</p>
+                    </div>
+                    <div class="flex gap-3">
+                        <button onclick="document.getElementById('csvInput').click()" class="px-4 py-2 border border-slate-300 rounded-lg hover:bg-slate-50 flex items-center gap-2">
+                            <i class="fas fa-upload"></i> 批量导入
+                        </button>
+                        <input type="file" id="csvInput" accept=".csv,.xlsx" class="hidden" onchange="handleFileUpload(this)">
+                        <button onclick="addNewCompany()" class="px-4 py-2 bg-emerald-600 text-white rounded-lg hover:bg-emerald-700 flex items-center gap-2">
+                            <i class="fas fa-plus"></i> 添加企业
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 行业筛选 -->
+                <div class="flex gap-2 mb-4 flex-wrap">
+                    <button class="px-3 py-1.5 bg-emerald-100 text-emerald-700 rounded-full text-sm font-medium">全部企业</button>
+                    <button class="px-3 py-1.5 bg-slate-100 text-slate-600 rounded-full text-sm hover:bg-slate-200">钢铁</button>
+                    <button class="px-3 py-1.5 bg-slate-100 text-slate-600 rounded-full text-sm hover:bg-slate-200">化工</button>
+                    <button class="px-3 py-1.5 bg-slate-100 text-slate-600 rounded-full text-sm hover:bg-slate-200">有色金属</button>
+                    <button class="px-3 py-1.5 bg-slate-100 text-slate-600 rounded-full text-sm hover:bg-slate-200">水泥</button>
+                    <button class="px-3 py-1.5 bg-slate-100 text-slate-600 rounded-full text-sm hover:bg-slate-200">造纸</button>
+                </div>
+
+                <!-- 搜索框 -->
+                <div class="relative mb-4">
+                    <i class="fas fa-search absolute left-4 top-3.5 text-slate-400"></i>
+                    <input type="text" id="companySearch" placeholder="搜索企业名称..." class="w-full pl-11 pr-4 py-3 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500" onkeyup="filterCompanies()">
+                </div>
+
+                <!-- 企业列表 -->
+                <div class="border border-slate-200 rounded-xl overflow-hidden">
+                    <table class="w-full text-left">
+                        <thead class="bg-slate-50 border-b border-slate-200">
+                            <tr>
+                                <th class="px-6 py-3 text-sm font-semibold text-slate-700">企业名称</th>
+                                <th class="px-6 py-3 text-sm font-semibold text-slate-700">所属行业</th>
+                                <th class="px-6 py-3 text-sm font-semibold text-slate-700">状态</th>
+                                <th class="px-6 py-3 text-sm font-semibold text-slate-700 text-right">操作</th>
+                            </tr>
+                        </thead>
+                        <tbody id="companyList" class="divide-y divide-slate-100">
+                            <!-- 动态生成 -->
+                        </tbody>
+                    </table>
+                </div>
+                
+                <div class="mt-4 flex justify-between items-center text-sm text-slate-500">
+                    <span id="companyCount">共 498 家企业</span>
+                    <div class="flex gap-2">
+                        <button class="px-3 py-1 border border-slate-200 rounded hover:bg-slate-50 disabled:opacity-50" disabled>上一页</button>
+                        <button class="px-3 py-1 border border-slate-200 rounded hover:bg-slate-50">下一页</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 关键词配置 -->
+        <div id="keywords" class="tab-content hidden space-y-6">
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6">
+                <h3 class="text-lg font-bold mb-2">商机监控关键词</h3>
+                <p class="text-sm text-slate-500 mb-6">设置系统自动识别和提取的关键词，支持多个关键词组合监控</p>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
+                    <div>
+                        <label class="block text-sm font-medium text-slate-700 mb-2">绿色转型相关</label>
+                        <div class="space-y-2" id="greenKeywords">
+                            <div class="flex items-center gap-2 p-3 bg-emerald-50 border border-emerald-200 rounded-lg group">
+                                <i class="fas fa-leaf text-emerald-600"></i>
+                                <span class="flex-1">绿电直连</span>
+                                <button onclick="removeKeyword(this)" class="text-slate-400 hover:text-red-500 opacity-0 group-hover:opacity-100 transition">
+                                    <i class="fas fa-times"></i>
+                                </button>
+                            </div>
+                            <div class="flex items-center gap-2 p-3 bg-emerald-50 border border-emerald-200 rounded-lg group">
+                                <i class="fas fa-leaf text-emerald-600"></i>
+                                <span class="flex-1">储能项目</span>
+                                <button onclick="removeKeyword(this)" class="text-slate-400 hover:text-red-500 opacity-0 group-hover:opacity-100 transition">
+                                    <i class="fas fa-times"></i>
+                                </button>
+                            </div>
+                            <div class="flex items-center gap-2 p-3 bg-emerald-50 border border-emerald-200 rounded-lg group">
+                                <i class="fas fa-leaf text-emerald-600"></i>
+                                <span class="flex-1">节能改造</span>
+                                <button onclick="removeKeyword(this)" class="text-slate-400 hover:text-red-500 opacity-0 group-hover:opacity-100 transition">
+                                    <i class="fas fa-times"></i>
+                                </button>
+                            </div>
+                            <div class="flex items-center gap-2 p-3 bg-emerald-50 border border-emerald-200 rounded-lg group">
+                                <i class="fas fa-leaf text-emerald-600"></i>
+                                <span class="flex-1">碳中和</span>
+                                <button onclick="removeKeyword(this)" class="text-slate-400 hover:text-red-500 opacity-0 group-hover:opacity-100 transition">
+                                    <i class="fas fa-times"></i>
+                                </button>
+                            </div>
+                        </div>
+                        <div class="mt-3 flex gap-2">
+                            <input type="text" id="newGreenKeyword" placeholder="添加关键词..." class="flex-1 px-4 py-2 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500 text-sm" onkeypress="handleKeywordEnter(event, 'green')">
+                            <button onclick="addKeyword('green')" class="px-4 py-2 bg-emerald-600 text-white rounded-lg hover:bg-emerald-700 text-sm">
+                                <i class="fas fa-plus"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-medium text-slate-700 mb-2">项目类型相关</label>
+                        <div class="space-y-2" id="projectKeywords">
+                            <div class="flex items-center gap-2 p-3 bg-blue-50 border border-blue-200 rounded-lg group">
+                                <i class="fas fa-project-diagram text-blue-600"></i>
+                                <span class="flex-1">EPC总承包</span>
+                                <button onclick="removeKeyword(this)" class="text-slate-400 hover:text-red-500 opacity-0 group-hover:opacity-100 transition">
+                                    <i class="fas fa-times"></i>
+                                </button>
+                            </div>
+                            <div class="flex items-center gap-2 p-3 bg-blue-50 border border-blue-200 rounded-lg group">
+                                <i class="fas fa-project-diagram text-blue-600"></i>
+                                <span class="flex-1">招标公告</span>
+                                <button onclick="removeKeyword(this)" class="text-slate-400 hover:text-red-500 opacity-0 group-hover:opacity-100 transition">
+                                    <i class="fas fa-times"></i>
+                                </button>
+                            </div>
+                            <div class="flex items-center gap-2 p-3 bg-blue-50 border border-blue-200 rounded-lg group">
+                                <i class="fas fa-project-diagram text-blue-600"></i>
+                                <span class="flex-1">中标公示</span>
+                                <button onclick="removeKeyword(this)" class="text-slate-400 hover:text-red-500 opacity-0 group-hover:opacity-100 transition">
+                                    <i class="fas fa-times"></i>
+                                </button>
+                            </div>
+                            <div class="flex items-center gap-2 p-3 bg-blue-50 border border-blue-200 rounded-lg group">
+                                <i class="fas fa-project-diagram text-blue-600"></i>
+                                <span class="flex-1">战略合作协议</span>
+                                <button onclick="removeKeyword(this)" class="text-slate-400 hover:text-red-500 opacity-0 group-hover:opacity-100 transition">
+                                    <i class="fas fa-times"></i>
+                                </button>
+                            </div>
+                        </div>
+                        <div class="mt-3 flex gap-2">
+                            <input type="text" id="newProjectKeyword" placeholder="添加关键词..." class="flex-1 px-4 py-2 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm" onkeypress="handleKeywordEnter(event, 'project')">
+                            <button onclick="addKeyword('project')" class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 text-sm">
+                                <i class="fas fa-plus"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-amber-50 border border-amber-200 rounded-xl p-4 flex items-start gap-3">
+                    <i class="fas fa-lightbulb text-amber-600 mt-0.5"></i>
+                    <div class="text-sm text-amber-800">
+                        <p class="font-medium mb-1">智能提示</p>
+                        <p class="opacity-80">系统将通过NLP自然语言处理技术，自动识别新闻稿中与上述关键词相关的上下文，提取项目信息。建议定期更新关键词以获得更精准的监控效果。</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 每日商机报表 -->
+        <div id="reports" class="tab-content hidden space-y-6">
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6">
+                <div class="flex justify-between items-center mb-6 flex-wrap gap-4">
+                    <div>
+                        <h3 class="text-lg font-bold">今日商机报表</h3>
+                        <p class="text-sm text-slate-500 mt-1">数据更新时间：2026-01-29 08:30:00</p>
+                    </div>
+                    <div class="flex gap-3">
+                        <button onclick="exportToExcel()" class="px-4 py-2 border border-emerald-600 text-emerald-600 rounded-lg hover:bg-emerald-50 flex items-center gap-2">
+                            <i class="fas fa-file-excel"></i> 导出Excel
+                        </button>
+                        <button onclick="sendEmail()" class="px-4 py-2 bg-emerald-600 text-white rounded-lg hover:bg-emerald-700 flex items-center gap-2">
+                            <i class="fas fa-envelope"></i> 发送至邮箱
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 滑动报表区域 -->
+                <div class="overflow-x-auto pb-4">
+                    <div class="min-w-[1200px]">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="bg-slate-50 border-b border-slate-200">
+                                    <th class="px-4 py-3 text-sm font-semibold text-slate-700 rounded-tl-lg">信息发布时间</th>
+                                    <th class="px-4 py-3 text-sm font-semibold text-slate-700">企业名称</th>
+                                    <th class="px-4 py-3 text-sm font-semibold text-slate-700">商机类型</th>
+                                    <th class="px-4 py-3 text-sm font-semibold text-slate-700">商机阶段</th>
+                                    <th class="px-4 py-3 text-sm font-semibold text-slate-700">关键词匹配</th>
+                                    <th class="px-4 py-3 text-sm font-semibold text-slate-700 max-w-md">内容摘要</th>
+                                    <th class="px-4 py-3 text-sm font-semibold text-slate-700 rounded-tr-lg text-center">操作</th>
+                                </tr>
+                            </thead>
+                            <tbody id="reportTableBody" class="divide-y divide-slate-100">
+                                <!-- 动态生成 -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+                
+                <div class="mt-4 text-center text-sm text-slate-400">
+                    <i class="fas fa-info-circle mr-1"></i> 左右滑动查看完整表格内容
+                </div>
+            </div>
+        </div>
+
+        <!-- 历史报表 -->
+        <div id="history" class="tab-content hidden space-y-6">
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6">
+                <div class="flex justify-between items-center mb-6">
+                    <h3 class="text-lg font-bold">历史报表归档</h3>
+                    <div class="flex gap-3">
+                        <select class="px-4 py-2 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500" onchange="loadMonthlyReport(this.value)">
+                            <option value="">选择月份查看汇总</option>
+                            <option value="2026-01">2026年1月</option>
+                            <option value="2025-12">2025年12月</option>
+                            <option value="2025-11">2025年11月</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6" id="monthlySummary">
+                    <div class="bg-gradient-to-br from-emerald-500 to-teal-600 rounded-xl p-6 text-white">
+                        <p class="text-emerald-100 text-sm mb-1">本月总商机数</p>
+                        <h3 class="text-3xl font-bold">286</h3>
+                        <p class="text-emerald-100 text-sm mt-2">较上月增长 15%</p>
+                    </div>
+                    <div class="bg-white border border-slate-200 rounded-xl p-6">
+                        <p class="text-slate-500 text-sm mb-1">覆盖企业数</p>
+                        <h3 class="text-3xl font-bold text-slate-800">342</h3>
+                        <p class="text-slate-400 text-sm mt-2">占总监控企业的 68%</p>
+                    </div>
+                    <div class="bg-white border border-slate-200 rounded-xl p-6">
+                        <p class="text-slate-500 text-sm mb-1">重点项目转化率</p>
+                        <h3 class="text-3xl font-bold text-slate-800">12.5%</h3>
+                        <p class="text-emerald-600 text-sm mt-2">高于行业平均 3%</p>
+                    </div>
+                </div>
+
+                <div class="space-y-3" id="historyList">
+                    <!-- 历史记录列表 -->
+                </div>
+            </div>
+        </div>
+
+        <!-- 系统设置 -->
+        <div id="settings" class="tab-content hidden space-y-6">
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6">
+                <h3 class="text-lg font-bold mb-6">系统设置</h3>
+                
+                <div class="space-y-6 max-w-2xl">
+                    <div class="border-b border-slate-100 pb-6">
+                        <h4 class="font-medium mb-4 flex items-center gap-2">
+                            <i class="fas fa-envelope text-slate-400"></i>
+                            邮件推送设置
+                        </h4>
+                        <div class="space-y-4">
+                            <div>
+                                <label class="block text-sm text-slate-600 mb-2">接收邮箱</label>
+                                <input type="email" id="emailInput" placeholder="example@company.com" class="w-full px-4 py-2 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500" value="marketing@jfgroup.com">
+                            </div>
+                            <div class="flex items-center justify-between">
+                                <span class="text-sm text-slate-600">每日自动发送报表</span>
+                                <label class="relative inline-flex items-center cursor-pointer">
+                                    <input type="checkbox" checked class="sr-only peer">
+                                    <div class="w-11 h-6 bg-slate-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-emerald-600"></div>
+                                </label>
+                            </div>
+                            <div class="flex items-center justify-between">
+                                <span class="text-sm text-slate-600">仅发送重要商机（高优先级）</span>
+                                <label class="relative inline-flex items-center cursor-pointer">
+                                    <input type="checkbox" class="sr-only peer">
+                                    <div class="w-11 h-6 bg-slate-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-emerald-600"></div>
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="border-b border-slate-100 pb-6">
+                        <h4 class="font-medium mb-4 flex items-center gap-2">
+                            <i class="fas fa-clock text-slate-400"></i>
+                            监控频率设置
+                        </h4>
+                        <div class="grid grid-cols-3 gap-4">
+                            <label class="cursor-pointer">
+                                <input type="radio" name="frequency" value="realtime" class="peer sr-only">
+                                <div class="p-4 border-2 border-slate-200 rounded-xl peer-checked:border-emerald-500 peer-checked:bg-emerald-50 text-center transition-all">
+                                    <i class="fas fa-bolt text-2xl mb-2 text-slate-400 peer-checked:text-emerald-600"></i>
+                                    <p class="font-medium text-sm">实时监控</p>
+                                    <p class="text-xs text-slate-400 mt-1">每15分钟刷新</p>
+                                </div>
+                            </label>
+                            <label class="cursor-pointer">
+                                <input type="radio" name="frequency" value="hourly" class="peer sr-only">
+                                <div class="p-4 border-2 border-slate-200 rounded-xl peer-checked:border-emerald-500 peer-checked:bg-emerald-50 text-center transition-all">
+                                    <i class="fas fa-hourglass-half text-2xl mb-2 text-slate-400 peer-checked:text-emerald-600"></i>
+                                    <p class="font-medium text-sm">每小时</p>
+                                    <p class="text-xs text-slate-400 mt-1">整点刷新</p>
+                                </div>
+                            </label>
+                            <label class="cursor-pointer">
+                                <input type="radio" name="frequency" value="daily" checked class="peer sr-only">
+                                <div class="p-4 border-2 border-slate-200 rounded-xl peer-checked:border-emerald-500 peer-checked:bg-emerald-50 text-center transition-all">
+                                    <i class="fas fa-calendar-day text-2xl mb-2 text-slate-400 peer-checked:text-emerald-600"></i>
+                                    <p class="font-medium text-sm">每日</p>
+                                    <p class="text-xs text-slate-400 mt-1">每天早上8:30</p>
+                                </div>
+                            </label>
+                        </div>
+                    </div>
+
+                    <div class="flex gap-4">
+                        <button onclick="saveSettings()" class="px-6 py-2 bg-emerald-600 text-white rounded-lg hover:bg-emerald-700 transition">保存设置</button>
+                        <button class="px-6 py-2 border border-slate-300 rounded-lg hover:bg-slate-50 transition">重置</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- 提示消息 -->
+    <div id="toast" class="fixed bottom-6 right-6 bg-slate-800 text-white px-6 py-3 rounded-lg shadow-xl transform translate-y-20 opacity-0 transition-all duration-300 z-50 flex items-center gap-3">
+        <i class="fas fa-check-circle text-emerald-400"></i>
+        <span id="toastMessage">操作成功</span>
+    </div>
+
+    <script>
+        // 模拟数据
+        const companies = [
+            { name: "宝武钢铁集团", industry: "钢铁", status: "active" },
+            { name: "河钢集团有限公司", industry: "钢铁", status: "active" },
+            { name: "青山控股集团有限公司", industry: "钢铁", status: "active" },
+            { name: "敬业集团有限公司", industry: "钢铁", status: "active" },
+            { name: "江苏沙钢集团有限公司", industry: "钢铁", status: "active" },
+            { name: "首钢集团有限公司", industry: "钢铁", status: "active" },
+            { name: "鞍山钢铁集团有限公司", industry: "钢铁", status: "active" },
+            { name: "湖南钢铁集团有限公司", industry: "钢铁", status: "active" },
+            { name: "杭州钢铁集团有限公司", industry: "钢铁", status: "active" },
+            { name: "上海德龙钢铁集团有限公司", industry: "钢铁", status: "active" },
+            { name: "万华化学集团股份有限公司", industry: "化工", status: "active" },
+            { name: "恒力石化股份有限公司", industry: "化工", status: "active" },
+            { name: "桐昆集团股份有限公司", industry: "化工", status: "active" },
+            { name: "江西铜业集团有限公司", industry: "有色金属", status: "active" },
+            { name: "铜陵有色金属集团控股有限公司", industry: "有色金属", status: "active" },
+            { name: "中国铝业集团有限公司", industry: "有色金属", status: "active" },
+            { name: "安徽海螺集团有限责任公司", industry: "水泥", status: "active" },
+            { name: "中国建材集团有限公司", industry: "水泥", status: "active" },
+            { name: "玖龙纸业（控股）有限公司", industry: "造纸", status: "active" },
+            { name: "理文造纸有限公司", industry: "造纸", status: "active" }
+        ];
+
+        const todayLeads = [
+            {
+                time: "2026-01-29 08:25",
+                company: "宝武钢铁集团",
+                type: "绿电直连",
+                stage: "招标公告",
+                keywords: ["绿电", "光伏", "储能"],
+                summary: "发布2026年度绿电直连项目招标公告，计划在湛江钢铁基地建设200MW光伏发电及配套储能系统，预计投资规模3.5亿元，寻找EPC总承包商。",
+                url: "#",
+                priority: "high"
+            },
+            {
+                time: "2026-01-29 07:18",
+                company: "万华化学集团股份有限公司",
+                type: "节能改造",
+                stage: "战略布局",
+                keywords: ["节能", "碳中和", "技改"],
+                summary: " announced '双碳'战略路线图，计划未来3年投资20亿元实施全厂节能改造项目，包括工艺优化、余热利用、智慧能源管理等，首批项目预计Q2启动。",
+                url: "#",
+                priority: "high"
+            },
+            {
+                time: "2026-01-29 06:45",
+                company: "安徽海螺集团",
+                type: "储能项目",
+                stage: "中标公示",
+                keywords: ["储能", "锂电池", "调峰"],
+                summary: "芜湖海螺水泥厂10MW/20MWh储能电站项目中标结果公示，中标人为某新能源科技有限公司，项目用于削峰填谷及应急备用电源。",
+                url: "#",
+                priority: "medium"
+            },
+            {
+                time: "2026-01-28 22:10",
+                company: "江西铜业集团",
+                type: "战略合作",
+                stage: "协议签署",
+                keywords: ["绿电", "长期协议", "清洁能源"],
+                summary: "与国家电投签署绿色电力中长期协议，计划未来5年采购绿电50亿千瓦时，用于德兴铜矿等生产基地，同步推进源网荷储一体化示范项目建设。",
+                url: "#",
+                priority: "high"
+            },
+            {
+                time: "2026-01-28 19:30",
+                company: "江苏沙钢集团",
+                type: "绿电直连",
+                stage: "项目启动",
+                keywords: ["绿电直连", "风电", "专线"],
+                summary: "启动淮钢特钢绿电直连试点项目，拟建设风电专用线路接入厂区，预计年供电量2.8亿千瓦时，降低用电成本15%以上。",
+                url: "#",
+                priority: "medium"
+            },
+            {
+                time: "2026-01-28 16:20",
+                company: "河钢集团",
+                type: "氢能利用",
+                stage: "技术招标",
+                keywords: ["氢能", "炼钢", "零碳"],
+                summary: "发布氢冶金示范工程技术招标公告，寻求氢能制备、储运及高炉喷氢技术改造方案，打造全球首个全流程氢能冶金示范工厂。",
+                url: "#",
+                priority: "high"
+            },
+            {
+                time: "2026-01-28 14:15",
+                company: "桐昆集团",
+                type: "光伏建设",
+                stage: "EPC招标",
+                keywords: ["分布式光伏", "屋顶", "自发自用"],
+                summary: "嘉兴基地分布式光伏发电项目EPC总承包招标，利用厂房屋顶建设50MW分布式光伏，采用自发自用余电上网模式。",
+                url: "#",
+                priority: "medium"
+            },
+            {
+                time: "2026-01-28 11:00",
+                company: "中国铝业集团",
+                type: "储能项目",
+                stage: "可行性研究",
+                keywords: ["储能", "调频", "辅助服务"],
+                summary: "广西分公司发布大型储能电站可行性研究报告编制服务采购公告，规划容量100MW/200MWh，用于电力辅助服务市场。",
+                url: "#",
+                priority: "low"
+            }
+        ];
+
+        // 初始化
+        document.addEventListener('DOMContentLoaded', function() {
+            renderCompanies();
+            renderLatestLeads();
+            renderReportTable();
+            renderHistoryList();
+            initCharts();
+        });
+
+        // 切换标签页
+        function switchTab(tabName) {
+            // 隐藏所有内容
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+            document.getElementById(tabName).classList.remove('hidden');
+            
+            // 更新导航样式
+            document.querySelectorAll('.nav-btn').forEach(btn => {
+                btn.classList.remove('bg-emerald-600', 'text-white');
+                btn.classList.add('text-slate-400');
+            });
+            
+            // 高亮当前导航
+            event.currentTarget.classList.remove('text-slate-400');
+            event.currentTarget.classList.add('bg-emerald-600', 'text-white');
+            
+            // 更新标题
+            const titles = {
+                'dashboard': '仪表盘',
+                'targets': '目标企业配置',
+                'keywords': '关键词配置',
+                'reports': '每日商机报表',
+                'history': '历史报表',
+                'settings': '系统设置'
+            };
+            document.getElementById('pageTitle').textContent = titles[tabName];
+        }
+
+        // 渲染企业列表
+        function renderCompanies(filter = '') {
+            const tbody = document.getElementById('companyList');
+            tbody.innerHTML = '';
+            
+            const filtered = companies.filter(c => c.name.includes(filter) || c.industry.includes(filter));
+            
+            filtered.forEach((company, index) => {
+                const tr = document.createElement('tr');
+                tr.className = 'hover:bg-slate-50 transition';
+                tr.innerHTML = `
+                    <td class="px-6 py-4 font-medium text-slate-800">${company.name}</td>
+                    <td class="px-6 py-4">
+                        <span class="px-2 py-1 bg-slate-100 text-slate-600 rounded text-xs">${company.industry}</span>
+                    </td>
+                    <td class="px-6 py-4">
+                        <span class="flex items-center gap-1.5 text-sm text-emerald-600">
+                            <span class="w-1.5 h-1.5 bg-emerald-500 rounded-full"></span>
+                            监控中
+                        </span>
+                    </td>
+                    <td class="px-6 py-4 text-right">
+                        <button onclick="deleteCompany(${index})" class="text-slate-400 hover:text-red-500 transition" title="删除">
+                            <i class="fas fa-trash-alt"></i>
+                        </button>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+            
+            document.getElementById('companyCount').textContent = `共 ${filtered.length} 家企业`;
+        }
+
+        // 搜索企业
+        function filterCompanies() {
+            const searchTerm = document.getElementById('companySearch').value;
+            renderCompanies(searchTerm);
+        }
+
+        // 删除企业
+        function deleteCompany(index) {
+            if(confirm('确定要删除这家企业的监控吗？')) {
+                companies.splice(index, 1);
+                renderCompanies();
+                showToast('企业已移除');
+            }
+        }
+
+        // 添加企业（模拟）
+        function addNewCompany() {
+            const name = prompt('请输入企业名称：');
+            if(name) {
+                companies.push({ name: name, industry: '未分类', status: 'active' });
+                renderCompanies();
+                showToast('企业已添加');
+            }
+        }
+
+        // 处理文件上传（模拟）
+        function handleFileUpload(input) {
+            if(input.files && input.files[0]) {
+                showToast('正在导入企业名单...');
+                setTimeout(() => {
+                    showToast('成功导入 50 家企业');
+                }, 1500);
+            }
+        }
+
+        // 渲染最新商机
+        function renderLatestLeads() {
+            const container = document.getElementById('latestLeads');
+            todayLeads.slice(0, 3).forEach(lead => {
+                const div = document.createElement('div');
+                div.className = 'p-4 hover:bg-slate-50 transition flex items-start gap-4';
+                div.innerHTML = `
+                    <div class="w-10 h-10 rounded-full bg-emerald-100 flex items-center justify-center text-emerald-600 flex-shrink-0">
+                        <i class="fas fa-bolt"></i>
+                    </div>
+                    <div class="flex-1 min-w-0">
+                        <div class="flex justify-between items-start mb-1">
+                            <h4 class="font-semibold text-slate-800 truncate">${lead.company}</h4>
+                            <span class="text-xs text-slate-400">${lead.time}</span>
+                        </div>
+                        <p class="text-sm text-slate-600 mb-2 line-clamp-2">${lead.summary}</p>
+                        <div class="flex gap-2">
+                            <span class="px-2 py-0.5 bg-emerald-50 text-emerald-600 text-xs rounded">${lead.type}</span>
+                            <span class="px-2 py-0.5 bg-blue-50 text-blue-600 text-xs rounded">${lead.stage}</span>
+                        </div>
+                    </div>
+                `;
+                container.appendChild(div);
+            });
+        }
+
+        // 渲染报表表格
+        function renderReportTable() {
+            const tbody = document.getElementById('reportTableBody');
+            todayLeads.forEach(lead => {
+                const tr = document.createElement('tr');
+                tr.className = 'hover:bg-slate-50 transition border-b border-slate-50 last:border-0';
+                
+                const priorityBadge = lead.priority === 'high' ? '<span class="ml-2 px-1.5 py-0.5 bg-red-100 text-red-600 text-xs rounded">高</span>' : '';
+                
+                tr.innerHTML = `
+                    <td class="px-4 py-4 text-sm text-slate-600 whitespace-nowrap">${lead.time}</td>
+                    <td class="px-4 py-4 font-medium text-slate-800">${lead.company}${priorityBadge}</td>
+                    <td class="px-4 py-4"><span class="px-2 py-1 bg-emerald-50 text-emerald-600 rounded text-xs">${lead.type}</span></td>
+                    <td class="px-4 py-4"><span class="px-2 py-1 bg-blue-50 text-blue-600 rounded text-xs">${lead.stage}</span></td>
+                    <td class="px-4 py-4">
+                        <div class="flex gap-1 flex-wrap">
+                            ${lead.keywords.map(k => `<span class="px-1.5 py-0.5 bg-slate-100 text-slate-600 text-xs rounded">${k}</span>`).join('')}
+                        </div>
+                    </td>
+                    <td class="px-4 py-4 text-sm text-slate-600 max-w-md">
+                        <p class="line-clamp-2" title="${lead.summary}">${lead.summary}</p>
+                    </td>
+                    <td class="px-4 py-4 text-center">
+                        <a href="${lead.url}" target="_blank" class="text-emerald-600 hover:text-emerald-700 text-sm font-medium">
+                            查看 <i class="fas fa-external-link-alt text-xs"></i>
+                        </a>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        // 渲染历史列表
+        function renderHistoryList() {
+            const container = document.getElementById('historyList');
+            const dates = ['2026-01-28', '2026-01-27', '2026-01-26', '2026-01-25', '2026-01-24'];
+            
+            dates.forEach(date => {
+                const div = document.createElement('div');
+                div.className = 'flex items-center justify-between p-4 bg-slate-50 rounded-xl hover:bg-slate-100 transition cursor-pointer';
+                div.innerHTML = `
+                    <div class="flex items-center gap-4">
+                        <div class="w-12 h-12 bg-white rounded-lg flex items-center justify-center text-slate-400 shadow-sm">
+                            <i class="fas fa-file-alt text-xl"></i>
+                        </div>
+                        <div>
+                            <h4 class="font-semibold text-slate-800">${date} 商机日报</h4>
+                            <p class="text-sm text-slate-500">共计 ${Math.floor(Math.random() * 20 + 10)} 条商机</p>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-3">
+                        <span class="text-sm text-slate-400">${Math.floor(Math.random() * 5 + 1)} 条高优先级</span>
+                        <button class="px-3 py-1.5 text-emerald-600 hover:bg-emerald-50 rounded-lg transition text-sm">
+                            <i class="fas fa-download mr-1"></i>下载
+                        </button>
+                    </div>
+                `;
+                container.appendChild(div);
+            });
+        }
+
+        // 关键词管理
+        function removeKeyword(btn) {
+            btn.parentElement.remove();
+        }
+
+        function addKeyword(type) {
+            const input = document.getElementById(`new${type.charAt(0).toUpperCase() + type.slice(1)}Keyword`);
+            const value = input.value.trim();
+            if(value) {
+                const container = document.getElementById(type === 'green' ? 'greenKeywords' : 'projectKeywords');
+                const div = document.createElement('div');
+                div.className = `flex items-center gap-2 p-3 ${type === 'green' ? 'bg-emerald-50 border-emerald-200' : 'bg-blue-50 border-blue-200'} border rounded-lg group slide-enter`;
+                div.innerHTML = `
+                    <i class="fas ${type === 'green' ? 'fa-leaf text-emerald-600' : 'fa-project-diagram text-blue-600'}"></i>
+                    <span class="flex-1">${value}</span>
+                    <button onclick="removeKeyword(this)" class="text-slate-400 hover:text-red-500 opacity-0 group-hover:opacity-100 transition">
+                        <i class="fas fa-times"></i>
+                    </button>
+                `;
+                container.appendChild(div);
+                input.value = '';
+            }
+        }
+
+        function handleKeywordEnter(e, type) {
+            if(e.key === 'Enter') addKeyword(type);
+        }
+
+        // 功能操作
+        function generateReport() {
+            showToast('正在刷新监控数据...');
+            setTimeout(() => {
+                showToast('已生成最新日报');
+                document.getElementById('newCount').textContent = '0';
+            }, 2000);
+        }
+
+        function exportToExcel() {
+            showToast('正在生成Excel报表...');
+            setTimeout(() => {
+                // 模拟下载
+                const link = document.createElement('a');
+                link.href = 'data:text/csv;charset=utf-8,时间,企业,类型,阶段\n2026-01-29,宝武钢铁,绿电直连,招标';
+                link.download = `商机日报_${new Date().toISOString().split('T')[0]}.csv`;
+                link.click();
+                showToast('Excel导出成功');
+            }, 1000);
+        }
+
+        function sendEmail() {
+            const email = document.getElementById('emailInput').value || 'marketing@jfgroup.com';
+            showToast(`报表已发送至 ${email}`);
+        }
+
+        function saveSettings() {
+            showToast('设置已保存');
+        }
+
+        function loadMonthlyReport(month) {
+            if(month) {
+                showToast(`正在加载${month}月汇总报表...`);
+            }
+        }
+
+        // 工具函数
+        function showToast(message) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toastMessage').textContent = message;
+            toast.classList.remove('translate-y-20', 'opacity-0');
+            setTimeout(() => {
+                toast.classList.add('translate-y-20', 'opacity-0');
+            }, 3000);
+        }
+
+        function toggleSidebar() {
+            const sidebar = document.getElementById('sidebar');
+            sidebar.classList.toggle('-translate-x-full');
+        }
+
+        // 初始化图表
+        function initCharts() {
+            // 商机类型分布
+            const typeCtx = document.getElementById('typeChart').getContext('2d');
+            new Chart(typeCtx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['绿电直连', '储能项目', '节能改造', '氢能利用', '其他'],
+                    datasets: [{
+                        data: [35, 25, 20, 12, 8],
+                        backgroundColor: ['#059669', '#0d9488', '#0891b2', '#6366f1', '#94a3b8']
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        legend: {
+                            position: 'bottom'
+                        }
+                    }
+                }
+            });
+
+            // 趋势图
+            const trendCtx = document.getElementById('trendChart').getContext('2d');
+            new Chart(trendCtx, {
+                type: 'line',
+                data: {
+                    labels: ['01-23', '01-24', '01-25', '01-26', '01-27', '01-28', '01-29'],
+                    datasets: [{
+                        label: '商机数量',
+                        data: [8, 12, 15, 10, 18, 22, 12],
+                        borderColor: '#059669',
+                        backgroundColor: 'rgba(5, 150, 105, 0.1)',
+                        fill: true,
+                        tension: 0.4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        legend: {
+                            display: false
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true
+                        }
+                    }
+                }
+            });
+        }
+    </script>
+</body>
+</html>
